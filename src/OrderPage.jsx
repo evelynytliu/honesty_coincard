@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from './db/supabaseClient';
 import { getPricePerUnit, inSeason, isInSeason } from './pricing';
+import { track } from './analytics';
 
 const qtyColumn = (id) => `card_type_${id}_qty`;
 // Orders are in units of 10 cards: anything else is rounded up.
@@ -24,6 +25,12 @@ function OrderPage({ config }) {
   const [lookupName, setLookupName] = useState('');
   const [lookupResult, setLookupResult] = useState(null);
   const [lookingUp, setLookingUp] = useState(false);
+
+  // Open an enlarged image and record which card/side was looked at.
+  const openImage = (img, card, side, where) => {
+    setLightboxImg(img);
+    track('card_zoom', { year: config.year, card: card.name, side, where });
+  };
 
   const setCardQty = (id, value) => {
     setQty(prev => ({ ...prev, [id]: value }));
@@ -151,8 +158,14 @@ function OrderPage({ config }) {
     if (error) {
       console.error(error);
       alert("訂購失敗，請稍後再試或聯繫管理員。\n" + error.message);
+      track('order_error', { year: config.year });
     } else {
       setSuccess(true);
+      // Only card counts and the estimate: no name or department.
+      const params = { year: config.year, total_qty: totalQty, value: totalPrice, currency: 'TWD' };
+      cards.forEach(c => { params[`qty_${c.id}`] = finalQty[c.id]; });
+      params.cards = cards.filter(c => finalQty[c.id] > 0).map(c => c.name).join('+');
+      track('order_submit', params);
     }
     setSubmitting(false);
   };
@@ -175,6 +188,7 @@ function OrderPage({ config }) {
       setLookupResult({ error: '查詢失敗，請稍後再試。' });
     } else {
       setLookupResult({ who, rows: data || [] });
+      track('order_lookup', { year: config.year, found: (data || []).length });
     }
   };
 
@@ -280,11 +294,11 @@ function OrderPage({ config }) {
               {c.desc && <p className="preview-desc">{c.desc}</p>}
               <div className="swipe-container">
                 <div className="swipe-card">
-                  <img src={c.front} alt={`${c.label} Front`} onClick={() => setLightboxImg(c.front)} />
+                  <img src={c.front} alt={`${c.label} Front`} onClick={() => openImage(c.front, c, 'front', 'preview')} />
                   <div className="swipe-caption">正面 (硬幣為示意)</div>
                 </div>
                 <div className="swipe-card">
-                  <img src={c.back} alt={`${c.label} Back`} onClick={() => setLightboxImg(c.back)} />
+                  <img src={c.back} alt={`${c.label} Back`} onClick={() => openImage(c.back, c, 'back', 'preview')} />
                   <div className="swipe-caption">背面</div>
                 </div>
               </div>
@@ -356,13 +370,13 @@ function OrderPage({ config }) {
                 return (
                   <div key={c.id} className="card-item-compact">
                     <div className="item-left">
-                      <img src={c.print} className="thumb-img" onClick={() => setLightboxImg(c.print)} />
+                      <img src={c.print} className="thumb-img" onClick={() => openImage(c.print, c, 'front', 'order_form')} />
                       <div className="item-details">
                         <div className="item-title-container">
                           <span className="title-prefix">{c.label}:</span>
                           <span className="title-name">{c.name}</span>
                         </div>
-                        <span className="view-back-link" onClick={() => setLightboxImg(c.back)}>查看背面</span>
+                        <span className="view-back-link" onClick={() => openImage(c.back, c, 'back', 'order_form')}>查看背面</span>
                       </div>
                     </div>
                     <div className="item-right">
@@ -525,7 +539,7 @@ function OrderPage({ config }) {
             {timeLeft.expired && <div className="countdown-time" style={{ fontSize: '0.8rem' }}>把握機會預訂唷！</div>}
           </div>
         )}
-        <a href="#order-form" className="floating-order-btn" title="我要預訂">
+        <a href="#order-form" className="floating-order-btn" title="我要預訂" onClick={() => track('order_button_click', { year: config.year })}>
           🛒
         </a>
       </div>

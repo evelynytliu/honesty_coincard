@@ -40,7 +40,7 @@ export default {
     },
     {
       id: 'b', label: 'Design B', name: '好運綿綿', short: '綿綿', front: cardBFront, back: cardBBack, print: cardBFront,
-      desc: '圓滾滾的小綿羊把硬幣抱在懷裡，梅花、燈籠、祥雲圍繞，祝福好運綿綿不絕。',
+      desc: '圓滾滾的小綿羊把硬幣抱在懷裡，身旁有梅花、燈籠和彩色毛線球，好運就像毛線一樣綿綿不絕。',
     },
   ],
 };

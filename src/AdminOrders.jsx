@@ -1,28 +1,47 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from './db/supabaseClient';
-import './index.css';
+import { getPricePerUnit as priceFor, inSeason } from './pricing';
 
 // Admin page showing simple table of orders
-function AdminOrders() {
+function AdminOrders({ config }) {
+    const { cards, season, settingsKey } = config;
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
     const [grandTotalQty, setGrandTotalQty] = useState(0);
     const [isForcedOpen, setIsForcedOpen] = useState(false);
     const [updatingSettings, setUpdatingSettings] = useState(false);
 
-    // Reusing the pricing tiers for consistency
-    const PRICING_TIERS = [
-        { min: 1500, price: 4.5 },
-        { min: 1000, price: 5.0 },
-        { min: 500, price: 6.0 },
-        { min: 300, price: 7.0 },
-        { min: 200, price: 9.0 },
-        { min: 0, price: 9.0 },
-    ];
+    const getPricePerUnit = (totalQty) => priceFor(config.pricingTiers, totalQty);
 
-    function getPricePerUnit(totalQty) {
-        const tier = PRICING_TIERS.find(t => totalQty >= t.min);
-        return tier ? tier.price : 9.0;
+    async function fetchOrders() {
+        setLoading(true);
+        const { data, error } = await inSeason(supabase.from('cny_card_orders').select('*'), season)
+            .order('created_at', { ascending: false });
+
+        if (error) {
+            console.error('Error fetching orders:', error);
+        } else {
+            setOrders(data || []);
+            const total = (data || []).reduce((acc, order) => {
+                return acc + (order.card_type_a_qty || 0) + (order.card_type_b_qty || 0);
+            }, 0);
+            setGrandTotalQty(total);
+        }
+        setLoading(false);
+    }
+
+    async function fetchSettings() {
+        try {
+            const { data } = await supabase
+                .from('cny_card_settings')
+                .select('value')
+                .eq('key', settingsKey)
+                .maybeSingle();
+
+            setIsForcedOpen(data ? data.value : false);
+        } catch (err) {
+            console.error('Error fetching settings:', err);
+        }
     }
 
     useEffect(() => {
@@ -55,40 +74,7 @@ function AdminOrders() {
         };
     }, []);
 
-    async function fetchOrders() {
-        setLoading(true);
-        const { data, error } = await supabase
-            .from('cny_card_orders')
-            .select('*')
-            .order('created_at', { ascending: false });
 
-        if (error) {
-            console.error('Error fetching orders:', error);
-        } else {
-            setOrders(data || []);
-            const total = (data || []).reduce((acc, order) => {
-                return acc + order.card_type_a_qty + order.card_type_b_qty;
-            }, 0);
-            setGrandTotalQty(total);
-        }
-        setLoading(false);
-    }
-
-    async function fetchSettings() {
-        try {
-            const { data, error } = await supabase
-                .from('cny_card_settings')
-                .select('value')
-                .eq('key', 'is_booking_forced_open')
-                .maybeSingle();
-
-            if (data) {
-                setIsForcedOpen(data.value);
-            }
-        } catch (err) {
-            console.error('Error fetching settings:', err);
-        }
-    }
 
     async function handleToggleForcedOpen() {
         setUpdatingSettings(true);
@@ -96,7 +82,7 @@ function AdminOrders() {
 
         const { error } = await supabase
             .from('cny_card_settings')
-            .upsert({ key: 'is_booking_forced_open', value: newValue }, { onConflict: 'key' });
+            .upsert({ key: settingsKey, value: newValue }, { onConflict: 'key' });
 
         if (error) {
             console.error('Error updating settings:', error);
@@ -119,7 +105,7 @@ function AdminOrders() {
             <div className="glass-card admin-card">
                 <div style={{ marginBottom: '2rem' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-                        <h1 style={{ fontSize: '2rem', margin: 0 }}>📋 預訂管理後台</h1>
+                        <h1 style={{ fontSize: '2rem', margin: 0 }}>📋 {config.year} 預訂管理後台</h1>
                         <a href="./" style={{ color: 'var(--accent-gold)', textDecoration: 'underline' }}>返回首頁</a>
                     </div>
                     <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', padding: '12px', background: 'rgba(255,255,255,0.05)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)' }}>
@@ -186,8 +172,8 @@ function AdminOrders() {
                                 <th style={{ padding: '12px', textAlign: 'left' }}>日期</th>
                                 <th style={{ padding: '12px', textAlign: 'left' }}>姓名</th>
                                 <th style={{ padding: '12px', textAlign: 'left' }}>事業體</th>
-                                <th style={{ padding: '12px', textAlign: 'center' }}>Design A</th>
-                                <th style={{ padding: '12px', textAlign: 'center' }}>Design B</th>
+                                <th style={{ padding: '12px', textAlign: 'center' }}>A {cards[0].name}</th>
+                                <th style={{ padding: '12px', textAlign: 'center' }}>B {cards[1].name}</th>
                                 <th style={{ padding: '12px', textAlign: 'center' }}>總張數</th>
                                 <th style={{ padding: '12px', textAlign: 'right' }}>預估應付</th>
                             </tr>

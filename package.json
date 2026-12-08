@@ -1,9 +1,9 @@
 {
-  "name": "cny-card-order",
+  "name": "honesty-coincard",
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "homepage": "https://evelynytliu.github.io/honesty_coincard_2026",
+  "homepage": "https://evelynytliu.github.io/honesty_coincard",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

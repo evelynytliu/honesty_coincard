@@ -1,16 +1,36 @@
-# React + Vite
+# 一元賀歲小卡訂購網站（大誠保險經紀人）
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+每年一頁，同一個 repo：
 
-Currently, two official plugins are available:
+- https://evelynytliu.github.io/honesty_coincard/ — 歷年小卡列表
+- https://evelynytliu.github.io/honesty_coincard/2027/ — 2027 羊年（三陽開泰、好運綿綿）
+- https://evelynytliu.github.io/honesty_coincard/2026/ — 2026 馬年（金馬呈祥、馬上有錢）
+- 各年後台：在該年網址後面加 `?page=admin`
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## 結構
 
-## React Compiler
+- `src/OrderPage.jsx`、`src/AdminOrders.jsx`：共用的訂購頁和後台
+- `src/years/<年>/config.js`：該年的文案、截止時間、價格級距、卡片圖片
+- `<年>/index.html`：該年的網址入口
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## 資料
 
-## Expanding the ESLint configuration
+所有年份共用 Supabase 的 `cny_card_orders` 表，用訂單的 `created_at` 分年
+（`config.season`，例如 2027 = 2026/6/1 ~ 2027/6/1）。
+「手動加開」開關每年用不同的 key（`config.settingsKey`）。
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## 新增一年
+
+1. 複製 `src/years/2027/` 成新的年份資料夾，換圖片、改 `config.js`
+   （`season`、`settingsKey`、`deadline` 都要改）
+2. 複製 `2027/index.html` 成新年份，改標題和 script 路徑
+3. 在 `src/years/index.js` 和 `vite.config.js` 加上新年份
+
+## 部署
+
+```
+npm install
+npm run deploy
+```
+
+會 build 並推到 `gh-pages` 分支（GitHub Pages）。

@@ -1,7 +1,8 @@
 import { StrictMode, Component } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import App from './App.jsx'
+import OrderPage from './OrderPage.jsx'
+import AdminOrders from './AdminOrders.jsx'
 
 class ErrorBoundary extends Component {
   constructor(props) {
@@ -9,7 +10,7 @@ class ErrorBoundary extends Component {
     this.state = { hasError: false, error: null, errorInfo: null };
   }
 
-  static getDerivedStateFromError(error) {
+  static getDerivedStateFromError() {
     return { hasError: true };
   }
 
@@ -31,15 +32,21 @@ class ErrorBoundary extends Component {
         </div>
       );
     }
-
     return this.props.children;
   }
 }
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <ErrorBoundary>
-      <App />
-    </ErrorBoundary>
-  </StrictMode>,
-)
+export function renderPage(element, theme) {
+  if (theme) document.body.classList.add(theme);
+  createRoot(document.getElementById('root')).render(
+    <StrictMode>
+      <ErrorBoundary>{element}</ErrorBoundary>
+    </StrictMode>,
+  );
+}
+
+// One year's order page; ?page=admin shows that year's admin view.
+export function renderYear(config) {
+  const isAdmin = new URLSearchParams(window.location.search).get('page') === 'admin';
+  renderPage(isAdmin ? <AdminOrders config={config} /> : <OrderPage config={config} />, config.theme);
+}

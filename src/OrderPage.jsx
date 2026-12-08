@@ -3,6 +3,8 @@ import { supabase } from './db/supabaseClient';
 import { getPricePerUnit, inSeason, isInSeason } from './pricing';
 
 const qtyColumn = (id) => `card_type_${id}_qty`;
+// Orders are in units of 10 cards: anything else is rounded up.
+const roundUp10 = (n) => (n > 0 ? Math.ceil(n / 10) * 10 : 0);
 
 function OrderPage({ config }) {
   const { cards, pricingTiers: PRICING_TIERS, season, settingsKey, deadline: DEADLINE } = config;
@@ -18,11 +20,29 @@ function OrderPage({ config }) {
   const [lightboxImg, setLightboxImg] = useState(null);
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0, expired: false });
   const [isForcedOpen, setIsForcedOpen] = useState(false);
+  const [roundedNote, setRoundedNote] = useState({});
+  const [lookupName, setLookupName] = useState('');
+  const [lookupResult, setLookupResult] = useState(null);
+  const [lookingUp, setLookingUp] = useState(false);
 
-  const setCardQty = (id, value) => setQty(prev => ({ ...prev, [id]: value }));
+  const setCardQty = (id, value) => {
+    setQty(prev => ({ ...prev, [id]: value }));
+    setRoundedNote(prev => ({ ...prev, [id]: null }));
+  };
+
+  // On leaving the field, round up to a multiple of 10 and say so.
+  const roundCardQty = (id) => {
+    const raw = qty[id];
+    const rounded = roundUp10(raw);
+    if (rounded !== raw) {
+      setQty(prev => ({ ...prev, [id]: rounded }));
+      setRoundedNote(prev => ({ ...prev, [id]: { from: raw, to: rounded } }));
+    }
+  };
 
   // Derived state
-  const totalQty = cards.reduce((sum, c) => sum + (parseInt(qty[c.id]) || 0), 0);
+  // Totals always use the rounded-up quantities, even while someone is still typing.
+  const totalQty = cards.reduce((sum, c) => sum + roundUp10(parseInt(qty[c.id]) || 0), 0);
   // Price is based on the GRAND TOTAL (System + Current User), "Group Buy" logic
   const currentGrandTotal = totalSystemCount + totalQty;
   const pricePerUnit = getPricePerUnit(PRICING_TIERS, currentGrandTotal);
@@ -122,8 +142,10 @@ function OrderPage({ config }) {
     }
     setSubmitting(true);
 
-    const row = { name, department, total_price: totalPrice };
-    cards.forEach(c => { row[qtyColumn(c.id)] = qty[c.id]; });
+    const finalQty = Object.fromEntries(cards.map(c => [c.id, roundUp10(qty[c.id])]));
+    setQty(finalQty);
+    const row = { name: name.trim(), department: department.trim(), total_price: totalPrice };
+    cards.forEach(c => { row[qtyColumn(c.id)] = finalQty[c.id]; });
     const { error } = await supabase.from('cny_card_orders').insert([row]);
 
     if (error) {
@@ -133,6 +155,27 @@ function OrderPage({ config }) {
       setSuccess(true);
     }
     setSubmitting(false);
+  };
+
+  const handleLookup = async (e) => {
+    e.preventDefault();
+    const who = lookupName.trim();
+    if (!who) return;
+    setLookingUp(true);
+    const { data, error } = await inSeason(
+      supabase
+        .from('cny_card_orders')
+        .select(['name', 'department', 'total_price', 'created_at', ...cards.map(c => qtyColumn(c.id))].join(', '))
+        .eq('name', who),
+      season
+    ).order('created_at', { ascending: true });
+    setLookingUp(false);
+    if (error) {
+      console.error(error);
+      setLookupResult({ error: '查詢失敗，請稍後再試。' });
+    } else {
+      setLookupResult({ who, rows: data || [] });
+    }
   };
 
   if (success) {
@@ -187,6 +230,7 @@ function OrderPage({ config }) {
             setName('');
             setDepartment('');
             setQty(emptyQty);
+            setRoundedNote({});
           }}>
             繼續預訂下一筆
           </button>
@@ -307,7 +351,8 @@ function OrderPage({ config }) {
             <div className="cards-selection-grid">
               {cards.map(c => {
                 const q = qty[c.id];
-                const bad = q > 0 && q % 10 !== 0;
+                const pending = q > 0 && q % 10 !== 0;
+                const note = roundedNote[c.id];
                 return (
                   <div key={c.id} className="card-item-compact">
                     <div className="item-left">
@@ -330,11 +375,12 @@ function OrderPage({ config }) {
                           placeholder="0"
                           value={q === 0 ? '' : q}
                           onChange={e => setCardQty(c.id, parseInt(e.target.value) || 0)}
-                          style={{ borderColor: bad ? '#ef4444' : '' }}
+                          onBlur={() => roundCardQty(c.id)}
                         />
                         <span className="unit-label">張</span>
                       </div>
-                      {bad && <div className="warning-text">⚠ 訂購以10張為單位</div>}
+                      {pending && <div className="round-note">以 10 張為單位，將進位為 {roundUp10(q)} 張</div>}
+                      {!pending && note && <div className="round-note">已自動進位：{note.from} → {note.to} 張</div>}
                     </div>
                   </div>
                 );
@@ -403,6 +449,52 @@ function OrderPage({ config }) {
             {actuallyExpired && <p style={{ color: '#ef4444', marginTop: '10px' }}>預訂時間已過，感謝您的支持。</p>}
             {isForcedOpen && timeLeft.expired && <p style={{ color: '#10b981', marginTop: '10px' }}>💡 主揪已手動為您加開預訂時間！</p>}
           </div>
+        </form>
+
+        <form onSubmit={handleLookup} className="glass-card lookup-card">
+          <h3>🔍 查詢我的預訂</h3>
+          <p className="lookup-hint">輸入預訂時填寫的姓名，即可查看您今年送出的預訂。</p>
+          <div className="lookup-row">
+            <input
+              type="text"
+              placeholder="您的姓名"
+              value={lookupName}
+              onChange={e => { setLookupName(e.target.value); setLookupResult(null); }}
+            />
+            <button type="submit" className="lookup-btn" disabled={lookingUp || !lookupName.trim()}>
+              {lookingUp ? '查詢中...' : '查詢'}
+            </button>
+          </div>
+          {lookupResult && lookupResult.error && <p className="lookup-empty">{lookupResult.error}</p>}
+          {lookupResult && lookupResult.rows && (
+            lookupResult.rows.length === 0 ? (
+              <p className="lookup-empty">找不到「{lookupResult.who}」的預訂，請確認姓名是否與預訂時相同。</p>
+            ) : (
+              <div className="lookup-list">
+                {lookupResult.rows.map((r, i) => {
+                  const n = cards.reduce((sum, c) => sum + (r[qtyColumn(c.id)] || 0), 0);
+                  return (
+                    <div key={i} className="lookup-item">
+                      <div className="lookup-item-head">
+                        <span>{new Date(r.created_at).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })}</span>
+                        <span>{r.department}</span>
+                      </div>
+                      {cards.filter(c => r[qtyColumn(c.id)] > 0).map(c => (
+                        <div key={c.id} className="lookup-line">
+                          <span>{c.name}</span><span>{r[qtyColumn(c.id)]} 張</span>
+                        </div>
+                      ))}
+                      <div className="lookup-line lookup-total">
+                        <span>目前試算</span>
+                        <span>${Math.ceil(n * getPricePerUnit(PRICING_TIERS, totalSystemCount)).toLocaleString()}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+                <p className="lookup-hint" style={{ marginBottom: 0 }}>* 試算金額依目前全體累積量計算，最終以結單時為準。如需修改或取消，請聯繫主揪。</p>
+              </div>
+            )
+          )}
         </form>
 
         <div className="live-counter" title="全公司即時預訂總量">

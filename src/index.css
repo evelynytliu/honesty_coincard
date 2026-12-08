@@ -1589,3 +1589,113 @@ body.theme-2027 .submit-btn {
   border-radius: 12px;
   font-weight: bold;
 }
+
+/* ===== Quantity rounding note ===== */
+.round-note {
+  color: var(--text-gold);
+  font-size: 0.75rem;
+  margin-top: 4px;
+  text-align: right;
+  white-space: nowrap;
+  opacity: 0.9;
+  animation: fadeIn 0.3s ease;
+}
+
+/* ===== Order lookup ===== */
+.lookup-hint {
+  font-size: 0.85rem;
+  color: rgba(241, 245, 249, 0.7);
+  margin: 0 0 1rem;
+}
+
+.lookup-row {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.lookup-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.lookup-btn {
+  flex: none;
+  padding: 0 1.4rem;
+  border-radius: 12px;
+  border: 1px solid var(--accent-gold);
+  background: transparent;
+  color: var(--accent-gold);
+  font-weight: bold;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.lookup-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.lookup-empty {
+  margin: 1rem 0 0;
+  color: rgba(241, 245, 249, 0.75);
+  font-size: 0.9rem;
+}
+
+.lookup-list {
+  margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.lookup-item {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+}
+
+.lookup-item-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: rgba(241, 245, 249, 0.6);
+  margin-bottom: 0.5rem;
+}
+
+.lookup-line {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 0;
+}
+
+.lookup-total {
+  border-top: 1px dashed rgba(255, 255, 255, 0.2);
+  margin-top: 0.4rem;
+  padding-top: 0.5rem;
+  color: #fbbf24;
+  font-weight: bold;
+}
+
+/* 2027: hero title sits a little lower, clear of the cards */
+body.theme-2027 .hero-content {
+  bottom: 84px;
+}
+
+body.theme-2027 .hero-content h1 {
+  font-size: 3.4rem;
+}
+
+/* show a little more of the table so the cards sit higher above the title */
+body.theme-2027 .hero-image {
+  object-position: center 92%;
+}
+
+@media (max-width: 768px) {
+  body.theme-2027 .hero-content {
+    bottom: 72px;
+  }
+
+  body.theme-2027 .hero-content h1 {
+    font-size: 1.8rem;
+  }
+}

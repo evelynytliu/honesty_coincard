@@ -281,7 +281,7 @@ function OrderPage({ config }) {
             {config.introText}
           </p>
           <div style={{ marginTop: '1rem', color: (actuallyExpired ? '#ef4444' : 'var(--accent-gold)'), fontWeight: 'bold', fontSize: '1.2rem' }}>
-            ⏳ 預訂截止時間：{config.deadlineLabel} {actuallyExpired && '(已結束)'} {isForcedOpen && timeLeft.expired && '(主揪已手動加開)'}
+            <span className="nowrap">⏳ 預訂截止時間：</span><span className="nowrap">{config.deadlineLabel}</span> {actuallyExpired && '(已結束)'} {isForcedOpen && timeLeft.expired && '(主揪已手動加開)'}
           </div>
         </div>
 

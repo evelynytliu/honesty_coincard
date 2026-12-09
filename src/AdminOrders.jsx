@@ -104,12 +104,12 @@ function AdminOrders({ config }) {
         <div className="admin-container" style={{ maxWidth: '1200px', margin: '0 auto', color: 'white' }}>
             <div className="glass-card admin-card">
                 <div style={{ marginBottom: '2rem' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-                        <h1 style={{ fontSize: '2rem', margin: 0 }}>📋 {config.year} 預訂管理後台</h1>
-                        <a href="./" style={{ color: 'var(--accent-gold)', textDecoration: 'underline' }}>返回首頁</a>
+                    <div className="admin-title-row">
+                        <h1 className="admin-title">📋 {config.year} 預訂管理後台</h1>
+                        <a href="./" className="admin-home-link">返回首頁</a>
                     </div>
-                    <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', padding: '12px', background: 'rgba(255,255,255,0.05)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)' }}>
-                        <span style={{ fontSize: '0.9rem', color: '#94a3b8' }}>系統操作：</span>
+                    <div className="admin-ops">
+                        <span className="admin-ops-label">系統操作：</span>
                         <button
                             onClick={handleToggleForcedOpen}
                             disabled={updatingSettings}
@@ -147,21 +147,18 @@ function AdminOrders({ config }) {
                     </div>
                 )}
 
-                <div className="stats-panel" style={{
-                    display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '2rem',
-                    background: 'rgba(0,0,0,0.3)', padding: '1.5rem', borderRadius: '12px'
-                }}>
-                    <div style={{ textAlign: 'center' }}>
-                        <div style={{ color: '#ccc', fontSize: '0.9rem' }}>累積總張數</div>
-                        <div style={{ fontSize: '2rem', color: 'var(--accent-gold)', fontWeight: 'bold' }}>{grandTotalQty.toLocaleString()}</div>
+                <div className="stats-panel">
+                    <div className="stat">
+                        <div className="stat-label">累積總張數</div>
+                        <div className="stat-value" style={{ color: 'var(--accent-gold)' }}>{grandTotalQty.toLocaleString()}</div>
                     </div>
-                    <div style={{ textAlign: 'center' }}>
-                        <div style={{ color: '#ccc', fontSize: '0.9rem' }}>目前適用單價</div>
-                        <div style={{ fontSize: '2rem', color: '#10b981', fontWeight: 'bold' }}>${currentPrice}</div>
+                    <div className="stat">
+                        <div className="stat-label">目前單價</div>
+                        <div className="stat-value" style={{ color: '#10b981' }}>${currentPrice}</div>
                     </div>
-                    <div style={{ textAlign: 'center' }}>
-                        <div style={{ color: '#ccc', fontSize: '0.9rem' }}>預估總額</div>
-                        <div style={{ fontSize: '2rem', color: 'var(--text-white)', fontWeight: 'bold' }}>${(grandTotalQty * currentPrice).toLocaleString()}</div>
+                    <div className="stat">
+                        <div className="stat-label">預估總額</div>
+                        <div className="stat-value">${(grandTotalQty * currentPrice).toLocaleString()}</div>
                     </div>
                 </div>
 
@@ -185,15 +182,15 @@ function AdminOrders({ config }) {
 
                                 return (
                                     <tr key={order.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
-                                        <td data-label="日期" style={{ padding: '12px', color: '#ccc', fontSize: '0.85rem' }}>
+                                        <td className="c-date" data-label="日期" style={{ padding: '12px', color: '#ccc', fontSize: '0.85rem' }}>
                                             {new Date(order.created_at).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                                         </td>
-                                        <td data-label="姓名" style={{ padding: '12px', fontWeight: 'bold' }}>{order.name}</td>
-                                        <td data-label="事業體" style={{ padding: '12px' }}>{order.department}</td>
-                                        <td data-label="Design A" style={{ padding: '12px', textAlign: 'center', color: '#ccc' }}>{order.card_type_a_qty || '-'}</td>
-                                        <td data-label="Design B" style={{ padding: '12px', textAlign: 'center', color: '#ccc' }}>{order.card_type_b_qty || '-'}</td>
-                                        <td data-label="總張數" style={{ padding: '12px', textAlign: 'center', fontSize: '1.1rem' }}>{orderTotal}</td>
-                                        <td data-label="預估應付" style={{ padding: '12px', textAlign: 'right', color: '#10b981', fontWeight: 'bold' }}>
+                                        <td className="c-name" data-label="姓名" style={{ padding: '12px', fontWeight: 'bold' }}>{order.name}</td>
+                                        <td className="c-dept" data-label="事業體" style={{ padding: '12px' }}>{order.department}</td>
+                                        <td className="c-qty" data-label={cards[0].short} style={{ padding: '12px', textAlign: 'center', color: '#ccc' }}>{order.card_type_a_qty || '-'}</td>
+                                        <td className="c-qty" data-label={cards[1].short} style={{ padding: '12px', textAlign: 'center', color: '#ccc' }}>{order.card_type_b_qty || '-'}</td>
+                                        <td className="c-qty c-total" data-label="總張數" style={{ padding: '12px', textAlign: 'center', fontSize: '1.1rem' }}>{orderTotal}</td>
+                                        <td className="c-amount" data-label="應付" style={{ padding: '12px', textAlign: 'right', color: '#10b981', fontWeight: 'bold' }}>
                                             ${dynamicTotal.toLocaleString()}
                                         </td>
                                     </tr>
